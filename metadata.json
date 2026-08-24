@@ -1,0 +1,6 @@
+{
+  "name": "GeoMuros NTP - Diseño de Muros de Contención",
+  "description": "Software profesional para diseño geotécnico y estructural de muros de contención según la Norma Técnica Peruana (NTP/RNE E.030, E.050, E.060 y MTC).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
