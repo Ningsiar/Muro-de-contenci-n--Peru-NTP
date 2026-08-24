@@ -101,28 +101,61 @@ export function generateWallDXF(analysis: FullWallAnalysis): string {
   addLine(p4[0], p4[1], p4[0] + 3.0, p4[1] + 3.0 * Math.tan(geometry.beta * (Math.PI / 180)), 'MURO_SUELO');
   addLine(-1.5, geometry.D_f, 0, geometry.D_f, 'MURO_SUELO');
 
-  // 3. Reinforcement Bars (Red lines inside wall)
+  // 3. Reinforcement Bars (Layers MURO_ARMADURA_PPAL and MURO_ARMADURA_SEC)
   const r_stem = (materials.cover_stem || 5) / 100;
   const r_foot = (materials.cover_footing || 7.5) / 100;
+  const r_top = 0.05;
 
-  // Stem Main Vertical Rebar (Trasdós)
-  const rebarX = p3[0] - r_stem;
-  addLine(rebarX, r_foot, rebarX, H - 0.05, 'MURO_ARMADURA_PPAL');
+  const getStemX = (y: number) => {
+    const clampedY = Math.max(hz, Math.min(H, y));
+    const eta = h_stem > 0 ? (clampedY - hz) / h_stem : 0;
+    const xFront = b1 + eta * (bb - bc);
+    const xBack = b1 + bb;
+    return { xFront, xBack };
+  };
+
+  // 3.1 Stem Main Vertical Rebar (Trasdós)
+  const rebarX_base = getStemX(hz).xBack - r_stem;
+  const rebarX_top = getStemX(H - r_top).xBack - r_stem;
+  addLine(rebarX_base, r_foot, rebarX_base, hz, 'MURO_ARMADURA_PPAL');
+  addLine(rebarX_base, hz, rebarX_top, H - r_top, 'MURO_ARMADURA_PPAL');
   // Bottom hook into footing
-  addLine(rebarX, r_foot, rebarX + 0.35, r_foot, 'MURO_ARMADURA_PPAL');
+  addLine(rebarX_base, r_foot, Math.min(B - r_foot, rebarX_base + 0.35), r_foot, 'MURO_ARMADURA_PPAL');
 
-  // Stem Cutoff / Bastón (lower half)
-  const cutoffH = hz + h_stem / 2 + (structural.developmentLengthCm / 100);
-  const rebarX_bast = rebarX - 0.04;
-  addLine(rebarX_bast, r_foot, rebarX_bast, Math.min(H - 0.05, cutoffH), 'MURO_ARMADURA_PPAL');
+  // 3.2 Stem Front Face Vertical Rebar (Intradós / Cara Vista Tapered)
+  const rebarFrontX_base = getStemX(hz).xFront + r_stem;
+  const rebarFrontX_top = getStemX(H - r_top).xFront + r_stem;
+  addLine(rebarFrontX_base, r_foot, rebarFrontX_base, hz, 'MURO_ARMADURA_PPAL');
+  addLine(rebarFrontX_base, hz, rebarFrontX_top, H - r_top, 'MURO_ARMADURA_PPAL');
+  // Bottom hook into toe
+  addLine(rebarFrontX_base, r_foot, Math.max(r_foot + 0.05, rebarFrontX_base - 0.35), r_foot, 'MURO_ARMADURA_PPAL');
 
-  // Toe Bottom Rebar
-  addLine(r_foot, r_foot, b1 + bb, r_foot, 'MURO_ARMADURA_PPAL');
-  addLine(r_foot, r_foot, r_foot, hz - 0.05, 'MURO_ARMADURA_PPAL'); // toe hook
+  // 3.3 Crown U-Cap Tie
+  addLine(rebarFrontX_top, H - r_top, rebarX_top, H - r_top, 'MURO_ARMADURA_SEC');
 
-  // Heel Top Rebar
-  addLine(b1, hz - r_foot, B - r_foot, hz - r_foot, 'MURO_ARMADURA_PPAL');
-  addLine(B - r_foot, hz - r_foot, B - r_foot, r_foot, 'MURO_ARMADURA_PPAL'); // heel hook
+  // 3.4 Stem Cutoff / Bastón (lower half)
+  const cutoffH = Math.min(H - r_top - 0.15, hz + h_stem / 2 + (structural.developmentLengthCm / 100));
+  const rebarX_bast_base = rebarX_base - 0.025;
+  const rebarX_bast_top = getStemX(cutoffH).xBack - r_stem - 0.025;
+  addLine(rebarX_bast_base, r_foot, rebarX_bast_base, hz, 'MURO_ARMADURA_PPAL');
+  addLine(rebarX_bast_base, hz, rebarX_bast_top, cutoffH, 'MURO_ARMADURA_PPAL');
+  addLine(rebarX_bast_base, r_foot, Math.min(B - r_foot, rebarX_bast_base + 0.30), r_foot, 'MURO_ARMADURA_PPAL');
+
+  // 3.5 Toe Bottom Rebar
+  addLine(r_foot, r_foot, b1 + bb * 0.8, r_foot, 'MURO_ARMADURA_PPAL');
+  addLine(r_foot, r_foot, r_foot, hz - r_foot, 'MURO_ARMADURA_PPAL'); // toe hook
+
+  // 3.6 Heel Top Rebar
+  addLine(b1 + 0.1, hz - r_foot, B - r_foot, hz - r_foot, 'MURO_ARMADURA_PPAL');
+  addLine(B - r_foot, hz - r_foot, B - r_foot, r_foot + 0.05, 'MURO_ARMADURA_PPAL'); // heel hook
+
+  // 3.7 Temperature Horizontal Lines
+  const numTemp = Math.max(3, Math.floor((h_stem - 0.2) / 0.30));
+  for (let i = 1; i <= numTemp; i++) {
+    const yT = hz + 0.10 + i * ((h_stem - 0.25) / (numTemp + 1));
+    const { xFront, xBack } = getStemX(yT);
+    addLine(xFront + r_stem + 0.02, yT, xBack - r_stem - 0.02, yT, 'MURO_ARMADURA_SEC');
+  }
 
   // 4. Dimensions (Cotas)
   // Overall Height H

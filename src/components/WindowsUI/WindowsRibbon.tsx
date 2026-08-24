@@ -17,9 +17,11 @@ import {
   BookOpen,
   Boxes,
   HelpCircle,
+  Award,
 } from 'lucide-react';
 import { ProjectPreset, PRESET_PROJECTS } from '../../services/templates/ntpTemplates';
 import { FullWallAnalysis } from '../../types';
+import { CompanyLogo } from '../CompanyLogo/CompanyLogo';
 
 export type RibbonTab =
   | 'home'
@@ -30,6 +32,7 @@ export type RibbonTab =
   | 'structural'
   | 'stability'
   | 'quantities'
+  | 'qgis'
   | 'ai';
 
 interface WindowsRibbonProps {
@@ -42,7 +45,9 @@ interface WindowsRibbonProps {
   onOpenCalculationReport: () => void;
   onExportDXF: () => void;
   onRunOptimization: () => void;
+  onOpenQGIS: () => void;
   onOpenAI: () => void;
+  onOpenAboutDeveloper?: () => void;
   view3D: boolean;
   onToggle3D: (v: boolean) => void;
 }
@@ -57,7 +62,9 @@ export const WindowsRibbon: React.FC<WindowsRibbonProps> = ({
   onOpenCalculationReport,
   onExportDXF,
   onRunOptimization,
+  onOpenQGIS,
   onOpenAI,
+  onOpenAboutDeveloper,
   view3D,
   onToggle3D,
 }) => {
@@ -72,6 +79,7 @@ export const WindowsRibbon: React.FC<WindowsRibbonProps> = ({
     { id: 'structural', label: 'Estructura E.060', icon: Boxes },
     { id: 'stability', label: 'Verificaciones NTP', icon: Calculator },
     { id: 'quantities', label: 'Metrados & Costos', icon: FileText },
+    { id: 'qgis', label: 'Plugin QGIS (Python)', icon: Compass },
     { id: 'ai', label: 'Asistente Geotécnico AI', icon: Sparkles },
   ];
 
@@ -83,25 +91,36 @@ export const WindowsRibbon: React.FC<WindowsRibbonProps> = ({
   return (
     <div className="bg-slate-900 border-b border-slate-800 flex flex-col text-slate-200 select-none shadow-sm">
       {/* Ribbon Tab Bar */}
-      <div className="flex items-center px-2 bg-slate-950/60 border-b border-slate-800/80 overflow-x-auto scrollbar-none">
-        {tabs.map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              onClick={() => onTabChange(tab.id)}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium border-b-2 transition whitespace-nowrap ${
-                isActive
-                  ? 'border-sky-500 text-sky-400 bg-slate-900/90'
-                  : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/50'
-              }`}
-            >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+      <div className="flex items-center justify-between px-2 bg-slate-950/60 border-b border-slate-800/80 overflow-x-auto scrollbar-none">
+        <div className="flex items-center">
+          {tabs.map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => onTabChange(tab.id)}
+                className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium border-b-2 transition whitespace-nowrap ${
+                  isActive
+                    ? 'border-sky-500 text-sky-400 bg-slate-900/90'
+                    : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/50'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-sky-400' : 'text-slate-400'}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Developer / Company Quick Crest */}
+        <div className="hidden md:flex items-center gap-2 pl-3 shrink-0">
+          <CompanyLogo
+            variant="compact"
+            onClick={onOpenAboutDeveloper}
+            className="border-slate-800 bg-slate-950/80 hover:border-sky-500/80"
+          />
+        </div>
       </div>
 
       {/* Ribbon Body / Tool Panels */}
@@ -179,6 +198,15 @@ export const WindowsRibbon: React.FC<WindowsRibbonProps> = ({
           >
             <Cpu className="w-5 h-5 text-amber-400 group-hover:scale-105 transition" />
             <span className="mt-1 font-medium text-amber-200">Optimizar Geometría</span>
+          </button>
+
+          <button
+            onClick={onOpenQGIS}
+            className="flex flex-col items-center justify-center h-16 px-3 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-700/60 rounded-lg text-xs transition group"
+            title="Abrir panel de Plugin QGIS en Python, alineamiento vial y exportación SIG"
+          >
+            <Compass className="w-5 h-5 text-emerald-400 group-hover:scale-105 transition" />
+            <span className="mt-1 font-semibold text-emerald-200">Plugin QGIS</span>
           </button>
 
           <button

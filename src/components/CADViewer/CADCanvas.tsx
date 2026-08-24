@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { FullWallAnalysis } from '../../types';
 import { ZoomIn, ZoomOut, Maximize2, Layers, Ruler, Eye, Download } from 'lucide-react';
+import { CompanyLogo } from '../CompanyLogo/CompanyLogo';
 
 interface CADCanvasProps {
   analysis: FullWallAnalysis;
@@ -305,40 +306,85 @@ export const CADCanvas: React.FC<CADCanvasProps> = ({
     if (showRebars && (viewMode === 'reinforcement' || viewMode === 'all')) {
       const r_stem = (materials.cover_stem || 5) / 100;
       const r_foot = (materials.cover_footing || 7.5) / 100;
+      const r_top = 0.05; // 5cm top cover at crown
 
-      // Vertical Main Steel (Stem Back / Trasdós) - Red
+      const h_stem = H - hz;
+
+      // Helper function: get X coordinates of front and back stem faces at any elevation y
+      const getStemX = (y: number) => {
+        const clampedY = Math.max(hz, Math.min(H, y));
+        const eta = h_stem > 0 ? (clampedY - hz) / h_stem : 0;
+        const xFront = b1 + eta * (bb - bc);
+        const xBack = b1 + bb;
+        return { xFront, xBack };
+      };
+
+      // 4.1 Vertical Main Steel (Stem Back / Trasdós) - Red
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 3;
-      const vStemX = b1 + bb - r_stem;
-      const vTop = worldToScreen(vStemX, H - 0.06);
-      const vBot = worldToScreen(vStemX, r_foot);
-      const vHook = worldToScreen(vStemX + 0.35, r_foot);
+      const vStemX_top = getStemX(H - r_top).xBack - r_stem;
+      const vStemX_base = getStemX(hz).xBack - r_stem;
+      const vTop = worldToScreen(vStemX_top, H - r_top);
+      const vStemBase = worldToScreen(vStemX_base, hz);
+      const vBot = worldToScreen(vStemX_base, r_foot);
+      const vHookX = Math.min(B - r_foot, vStemX_base + 0.35);
+      const vHook = worldToScreen(vHookX, r_foot);
 
       ctx.beginPath();
       ctx.moveTo(vTop.x, vTop.y);
+      ctx.lineTo(vStemBase.x, vStemBase.y);
       ctx.lineTo(vBot.x, vBot.y);
       ctx.lineTo(vHook.x, vHook.y);
       ctx.stroke();
 
-      // Stem Cutoff / Bastón (Lower half) - Amber
+      // 4.2 Stem Cutoff / Bastón (Lower half) - Amber
       ctx.strokeStyle = '#f59e0b';
       ctx.lineWidth = 2.5;
-      const vCutX = vStemX - 0.035;
-      const cutoffH = hz + (H - hz) / 2 + (structural.developmentLengthCm / 100);
-      const cTop = worldToScreen(vCutX, Math.min(H - 0.06, cutoffH));
-      const cBot = worldToScreen(vCutX, r_foot);
-      const cHook = worldToScreen(vCutX + 0.30, r_foot);
+      const vCutX_base = vStemX_base - 0.025;
+      const cutoffH = Math.min(H - r_top - 0.15, hz + h_stem / 2 + (structural.developmentLengthCm / 100));
+      const vCutX_top = getStemX(cutoffH).xBack - r_stem - 0.025;
+      const cTop = worldToScreen(vCutX_top, cutoffH);
+      const cStemBase = worldToScreen(vCutX_base, hz);
+      const cBot = worldToScreen(vCutX_base, r_foot);
+      const cHook = worldToScreen(Math.min(B - r_foot - 0.05, vCutX_base + 0.30), r_foot);
 
       ctx.beginPath();
       ctx.moveTo(cTop.x, cTop.y);
+      ctx.lineTo(cStemBase.x, cStemBase.y);
       ctx.lineTo(cBot.x, cBot.y);
       ctx.lineTo(cHook.x, cHook.y);
       ctx.stroke();
 
-      // Toe Bottom Rebar - Blue
+      // 4.3 Vertical Front Face Rebar (Stem Front / Cara Vista - Intradós) - Orange-Red
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 2.5;
+      const vFrontX_top = getStemX(H - r_top).xFront + r_stem;
+      const vFrontX_base = getStemX(hz).xFront + r_stem;
+      const vFrontTop = worldToScreen(vFrontX_top, H - r_top);
+      const vFrontStemBase = worldToScreen(vFrontX_base, hz);
+      const vFrontBot = worldToScreen(vFrontX_base, r_foot);
+      const vFrontHookX = Math.max(r_foot + 0.05, vFrontX_base - 0.35);
+      const vFrontHook = worldToScreen(vFrontHookX, r_foot);
+
+      ctx.beginPath();
+      ctx.moveTo(vFrontTop.x, vFrontTop.y);
+      ctx.lineTo(vFrontStemBase.x, vFrontStemBase.y);
+      ctx.lineTo(vFrontBot.x, vFrontBot.y);
+      ctx.lineTo(vFrontHook.x, vFrontHook.y);
+      ctx.stroke();
+
+      // 4.4 Top Crown U-Stirrup / Cap Tie
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(vFrontTop.x, vFrontTop.y);
+      ctx.lineTo(vTop.x, vTop.y);
+      ctx.stroke();
+
+      // 4.5 Toe Bottom Rebar - Blue
       ctx.strokeStyle = '#60a5fa';
       ctx.lineWidth = 3;
-      const toeStart = worldToScreen(r_foot, hz - 0.08);
+      const toeStart = worldToScreen(r_foot, hz - r_foot);
       const toeBend = worldToScreen(r_foot, r_foot);
       const toeEnd = worldToScreen(b1 + bb * 0.8, r_foot);
 
@@ -348,12 +394,12 @@ export const CADCanvas: React.FC<CADCanvasProps> = ({
       ctx.lineTo(toeEnd.x, toeEnd.y);
       ctx.stroke();
 
-      // Heel Top Rebar - Emerald Green
+      // 4.6 Heel Top Rebar - Emerald Green
       ctx.strokeStyle = '#10b981';
       ctx.lineWidth = 3;
       const heelStart = worldToScreen(b1 + 0.1, hz - r_foot);
       const heelBend = worldToScreen(B - r_foot, hz - r_foot);
-      const heelEnd = worldToScreen(B - r_foot, r_foot + 0.08);
+      const heelEnd = worldToScreen(B - r_foot, r_foot + 0.05);
 
       ctx.beginPath();
       ctx.moveTo(heelStart.x, heelStart.y);
@@ -361,29 +407,88 @@ export const CADCanvas: React.FC<CADCanvasProps> = ({
       ctx.lineTo(heelEnd.x, heelEnd.y);
       ctx.stroke();
 
-      // Temperature Steel Dots (Horizontal dots in stem) - Purple
+      // 4.7 Key / Dentellón Reinforcement (if enabled)
+      if (geometry.hasKey && geometry.h_k > 0) {
+        ctx.strokeStyle = '#a855f7';
+        ctx.lineWidth = 2.5;
+        const xk = geometry.x_k;
+        const bk = geometry.b_k;
+        const hk = geometry.h_k;
+        const keyTopL = worldToScreen(xk + r_foot, hz - r_foot);
+        const keyBotL = worldToScreen(xk + r_foot, -hk + r_foot);
+        const keyBotR = worldToScreen(xk + bk - r_foot, -hk + r_foot);
+        const keyTopR = worldToScreen(xk + bk - r_foot, hz - r_foot);
+
+        ctx.beginPath();
+        ctx.moveTo(keyTopL.x, keyTopL.y);
+        ctx.lineTo(keyBotL.x, keyBotL.y);
+        ctx.lineTo(keyBotR.x, keyBotR.y);
+        ctx.lineTo(keyTopR.x, keyTopR.y);
+        ctx.stroke();
+      }
+
+      // 4.8 Temperature & Shrinkage Steel Dots (Horizontal dots strictly inside stem core) - Purple
       ctx.fillStyle = '#c084fc';
-      const numTempDots = Math.floor((H - hz) / 0.25);
+      const numTempDots = Math.max(3, Math.floor((H - hz - 0.20) / 0.25));
       for (let i = 1; i <= numTempDots; i++) {
-        const yDot = hz + i * 0.25;
-        // Earth face dot
-        const ptEarth = worldToScreen(vStemX - 0.04, yDot);
+        const yDot = hz + 0.10 + i * ((H - hz - 0.25) / (numTempDots + 1));
+        const { xFront, xBack } = getStemX(yDot);
+
+        // Earth face dot (inside main steel)
+        const ptEarth = worldToScreen(xBack - r_stem - 0.02, yDot);
         ctx.beginPath();
         ctx.arc(ptEarth.x, ptEarth.y, 3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Exposed face dot
-        const ptExposed = worldToScreen(b1 + 0.06, yDot);
+        // Exposed face dot (inside front steel)
+        const ptExposed = worldToScreen(xFront + r_stem + 0.02, yDot);
         ctx.beginPath();
         ctx.arc(ptExposed.x, ptExposed.y, 3, 0, Math.PI * 2);
         ctx.fill();
+
+        // Intermediate Tie every other layer
+        if (i % 2 === 0) {
+          ctx.strokeStyle = 'rgba(192, 132, 252, 0.4)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(ptExposed.x, ptExposed.y);
+          ctx.lineTo(ptEarth.x, ptEarth.y);
+          ctx.stroke();
+        }
+      }
+
+      // Footing Distribution Steel Dots
+      const numFootingToeDots = Math.max(2, Math.floor((b1 - 2 * r_foot) / 0.25));
+      for (let i = 1; i <= numFootingToeDots; i++) {
+        const xFootDot = r_foot + i * 0.25;
+        if (xFootDot < b1) {
+          const pt = worldToScreen(xFootDot, r_foot + 0.02);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const numFootingHeelDots = Math.max(2, Math.floor((B - b1 - bb - 2 * r_foot) / 0.25));
+      for (let i = 1; i <= numFootingHeelDots; i++) {
+        const xHeelDot = b1 + bb + i * 0.25;
+        if (xHeelDot < B - r_foot) {
+          const pt = worldToScreen(xHeelDot, hz - r_foot - 0.02);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       // Rebar Callout Tags
       ctx.font = '11px monospace';
       ctx.fillStyle = '#f87171';
-      const tagStem = worldToScreen(vStemX + 0.15, H * 0.65);
-      ctx.fillText(`As ppal: ${structural.stemDesign.barSelected} @ ${structural.stemDesign.spacingCm}cm`, tagStem.x, tagStem.y);
+      const tagStem = worldToScreen(vStemX_base + 0.15, H * 0.65);
+      ctx.fillText(`As trasdós: ${structural.stemDesign.barSelected} @ ${structural.stemDesign.spacingCm}cm`, tagStem.x, tagStem.y);
+
+      ctx.fillStyle = '#fb923c';
+      const tagFront = worldToScreen(getStemX(H * 0.45).xFront - 0.1, H * 0.45);
+      ctx.fillText(`As intradós: ${structural.stemTempVertExposed?.barSelected || 'Ø 3/8"'} @ ${structural.stemTempVertExposed?.spacingCm || 25}cm`, tagFront.x - 170, tagFront.y);
 
       ctx.fillStyle = '#34d399';
       const tagHeel = worldToScreen(B - b2 * 0.6, hz + 0.2);
@@ -763,6 +868,15 @@ export const CADCanvas: React.FC<CADCanvasProps> = ({
         onWheel={handleWheel}
         className={`w-full h-full ${measureMode ? 'cursor-crosshair' : isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       />
+
+      {/* Technical CAD Drawing Title Block (Membrete de Plano) */}
+      <div className="absolute bottom-10 right-3 z-10 hidden sm:flex items-center gap-2.5 p-2 bg-slate-950/95 backdrop-blur border border-slate-700/80 rounded-xl shadow-xl pointer-events-auto">
+        <CompanyLogo variant="cad-seal" />
+        <div className="pl-2 border-l border-slate-800 text-[8.5px] text-slate-400 font-mono flex flex-col justify-center">
+          <span>{analysis.project.name || 'Muro de Contención C°A°'}</span>
+          <span className="text-slate-300">Escala: 1:50 • RNE NTP</span>
+        </div>
+      </div>
 
       {/* CAD Status Bar Overlay */}
       <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between text-[11px] text-slate-400 font-mono pointer-events-none">

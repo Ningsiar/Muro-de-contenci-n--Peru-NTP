@@ -1,6 +1,7 @@
 import React from 'react';
-import { Minus, Square, X, ShieldAlert, Cpu, Sparkles, FolderOpen, Save, FileText, Download } from 'lucide-react';
+import { Minus, Square, X, ShieldAlert, Cpu, Sparkles, FolderOpen, Save, FileText, Download, Compass, Info } from 'lucide-react';
 import { ProjectInfo } from '../../types';
+import { CompanyLogo } from '../CompanyLogo/CompanyLogo';
 
 interface WindowsTitleBarProps {
   project: ProjectInfo;
@@ -9,7 +10,9 @@ interface WindowsTitleBarProps {
   onOpenCalculationReport: () => void;
   onExportDXF: () => void;
   onRunOptimization: () => void;
+  onOpenQGIS?: () => void;
   onOpenAI: () => void;
+  onOpenAboutDeveloper?: () => void;
   isModified?: boolean;
 }
 
@@ -20,24 +23,22 @@ export const WindowsTitleBar: React.FC<WindowsTitleBarProps> = ({
   onOpenCalculationReport,
   onExportDXF,
   onRunOptimization,
+  onOpenQGIS,
   onOpenAI,
+  onOpenAboutDeveloper,
   isModified = false,
 }) => {
   return (
-    <div className="h-10 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-3 select-none text-slate-300">
-      {/* Left: App Icon & Quick Access Toolbar */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
-          {/* Engineering Wall Logo */}
-          <div className="w-6 h-6 bg-gradient-to-tr from-sky-600 to-indigo-500 rounded flex items-center justify-center text-white font-black text-xs shadow-sm border border-sky-400/30">
-            NTP
-          </div>
-          <span className="font-semibold text-xs tracking-tight text-slate-100 hidden sm:inline">
-            GeoMuros NTP 2026
-          </span>
-        </div>
+    <div className="h-10 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-2 select-none text-slate-300">
+      {/* Left: Company Developer Logo & Quick Access Toolbar */}
+      <div className="flex items-center gap-2">
+        <CompanyLogo
+          variant="compact"
+          onClick={onOpenAboutDeveloper}
+          className="hover:border-sky-500 shadow-sm"
+        />
 
-        <div className="h-4 w-px bg-slate-700 mx-1 hidden md:block" />
+        <div className="h-4 w-px bg-slate-700 mx-0.5 hidden md:block" />
 
         {/* Quick Access Icons */}
         <div className="flex items-center gap-0.5">
@@ -76,14 +77,34 @@ export const WindowsTitleBar: React.FC<WindowsTitleBarProps> = ({
           >
             <Cpu className="w-3.5 h-3.5" />
           </button>
+          {onOpenQGIS && (
+            <button
+              onClick={onOpenQGIS}
+              title="Plugin QGIS en Python (Trazado Vial & Exportación SIG)"
+              className="p-1 hover:bg-slate-800 rounded text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1 text-[11px] px-1.5 font-medium bg-emerald-950/40 border border-emerald-800/40 ml-0.5"
+            >
+              <Compass className="w-3 h-3 text-emerald-400" />
+              <span className="hidden lg:inline">QGIS</span>
+            </button>
+          )}
           <button
             onClick={onOpenAI}
             title="Asistente Geotécnico AI (Norma E.030 / E.050)"
-            className="p-1 hover:bg-slate-800 rounded text-sky-400 hover:text-sky-300 transition flex items-center gap-1 text-[11px] px-1.5 font-medium bg-sky-950/40 border border-sky-800/40 ml-1"
+            className="p-1 hover:bg-slate-800 rounded text-sky-400 hover:text-sky-300 transition flex items-center gap-1 text-[11px] px-1.5 font-medium bg-sky-950/40 border border-sky-800/40 ml-0.5"
           >
             <Sparkles className="w-3 h-3 text-sky-400" />
             <span className="hidden lg:inline">Asistente AI</span>
           </button>
+          {onOpenAboutDeveloper && (
+            <button
+              onClick={onOpenAboutDeveloper}
+              title="Acerca de la Empresa Desarrolladora (Msc. Ing. Ningsiar Lima Usnayo)"
+              className="p-1 hover:bg-slate-800 rounded text-amber-300 hover:text-amber-200 transition flex items-center gap-1 text-[11px] px-1.5 font-medium bg-amber-950/40 border border-amber-800/40 ml-0.5"
+            >
+              <Info className="w-3 h-3 text-amber-400" />
+              <span className="hidden xl:inline">Autor</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -110,7 +131,7 @@ export const WindowsTitleBar: React.FC<WindowsTitleBarProps> = ({
           className="w-8 h-8 flex items-center justify-center hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition"
           title="Maximizar / Restaurar"
         >
-          <Square className="w-3 h-3" />
+          <Square className="w-3.5 h-3.5" />
         </button>
         <button
           className="w-8 h-8 flex items-center justify-center hover:bg-rose-600 text-slate-400 hover:text-white transition"

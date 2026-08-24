@@ -167,36 +167,74 @@ export const CAD3DViewer: React.FC<CAD3DViewerProps> = ({ analysis }) => {
     // 3D Rebar Cage if enabled
     if (showRebarCage) {
       const rebarSpacingZ = 0.50; // visual spacing along wall
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2;
+      const r_stem = 0.05;
+      const r_foot = 0.075;
+      const h_stem = H - hz;
+
+      const getStemX3D = (y: number) => {
+        const clampedY = Math.max(hz, Math.min(H, y));
+        const eta = h_stem > 0 ? (clampedY - hz) / h_stem : 0;
+        const xFront = b1 + eta * (bb - bc);
+        const xBack = b1 + bb;
+        return { xFront, xBack };
+      };
 
       for (let z = 0.25; z < L; z += rebarSpacingZ) {
-        // Vertical stem bar
-        const pTop = project3D(b1 + bb - 0.05, H - 0.05, z);
-        const pBot = project3D(b1 + bb - 0.05, 0.08, z);
-        const pHook = project3D(b1 + bb + 0.35, 0.08, z);
+        // 1. Rear Main Vertical stem bar (Red)
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        const pTopRear = project3D(b1 + bb - r_stem, H - 0.05, z);
+        const pBaseRear = project3D(b1 + bb - r_stem, hz, z);
+        const pBotRear = project3D(b1 + bb - r_stem, r_foot, z);
+        const pHookRear = project3D(Math.min(B - r_foot, b1 + bb - r_stem + 0.35), r_foot, z);
+
         ctx.beginPath();
-        ctx.moveTo(pTop.x, pTop.y);
-        ctx.lineTo(pBot.x, pBot.y);
-        ctx.lineTo(pHook.x, pHook.y);
+        ctx.moveTo(pTopRear.x, pTopRear.y);
+        ctx.lineTo(pBaseRear.x, pBaseRear.y);
+        ctx.lineTo(pBotRear.x, pBotRear.y);
+        ctx.lineTo(pHookRear.x, pHookRear.y);
         ctx.stroke();
 
-        // Toe bar
+        // 2. Front Vertical stem bar along tapered face (Orange)
+        ctx.strokeStyle = '#f97316';
+        const pTopFront = project3D(getStemX3D(H - 0.05).xFront + r_stem, H - 0.05, z);
+        const pBaseFront = project3D(getStemX3D(hz).xFront + r_stem, hz, z);
+        const pBotFront = project3D(getStemX3D(hz).xFront + r_stem, r_foot, z);
+        const pHookFront = project3D(Math.max(r_foot + 0.05, getStemX3D(hz).xFront + r_stem - 0.35), r_foot, z);
+
+        ctx.beginPath();
+        ctx.moveTo(pTopFront.x, pTopFront.y);
+        ctx.lineTo(pBaseFront.x, pBaseFront.y);
+        ctx.lineTo(pBotFront.x, pBotFront.y);
+        ctx.lineTo(pHookFront.x, pHookFront.y);
+        ctx.stroke();
+
+        // 3. Top crown tie (Rose)
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(pTopFront.x, pTopFront.y);
+        ctx.lineTo(pTopRear.x, pTopRear.y);
+        ctx.stroke();
+
+        // 4. Toe bar (Blue)
         ctx.strokeStyle = '#60a5fa';
-        const pToeStart = project3D(0.08, hz - 0.08, z);
-        const pToeBend = project3D(0.08, 0.08, z);
-        const pToeEnd = project3D(b1 + bb * 0.7, 0.08, z);
+        ctx.lineWidth = 2;
+        const pToeStart = project3D(r_foot, hz - r_foot, z);
+        const pToeBend = project3D(r_foot, r_foot, z);
+        const pToeEnd = project3D(b1 + bb * 0.75, r_foot, z);
         ctx.beginPath();
         ctx.moveTo(pToeStart.x, pToeStart.y);
         ctx.lineTo(pToeBend.x, pToeBend.y);
         ctx.lineTo(pToeEnd.x, pToeEnd.y);
         ctx.stroke();
 
-        // Heel bar
+        // 5. Heel bar (Emerald Green)
         ctx.strokeStyle = '#10b981';
-        const pHeelStart = project3D(b1 + 0.1, hz - 0.08, z);
-        const pHeelBend = project3D(B - 0.08, hz - 0.08, z);
-        const pHeelEnd = project3D(B - 0.08, 0.08, z);
+        ctx.lineWidth = 2;
+        const pHeelStart = project3D(b1 + 0.1, hz - r_foot, z);
+        const pHeelBend = project3D(B - r_foot, hz - r_foot, z);
+        const pHeelEnd = project3D(B - r_foot, r_foot + 0.05, z);
         ctx.beginPath();
         ctx.moveTo(pHeelStart.x, pHeelStart.y);
         ctx.lineTo(pHeelBend.x, pHeelBend.y);
@@ -207,12 +245,23 @@ export const CAD3DViewer: React.FC<CAD3DViewerProps> = ({ analysis }) => {
       // Longitudinal distribution bars (lines along Z)
       ctx.strokeStyle = '#c084fc';
       ctx.lineWidth = 1.5;
-      for (let y = hz + 0.5; y < H; y += 0.6) {
-        const pZ1 = project3D(b1 + bb - 0.06, y, 0.1);
-        const pZ2 = project3D(b1 + bb - 0.06, y, L - 0.1);
+      for (let y = hz + 0.4; y < H - 0.1; y += 0.5) {
+        const { xFront, xBack } = getStemX3D(y);
+
+        // Rear face longitudinal line
+        const pZ1_rear = project3D(xBack - r_stem - 0.02, y, 0.1);
+        const pZ2_rear = project3D(xBack - r_stem - 0.02, y, L - 0.1);
         ctx.beginPath();
-        ctx.moveTo(pZ1.x, pZ1.y);
-        ctx.lineTo(pZ2.x, pZ2.y);
+        ctx.moveTo(pZ1_rear.x, pZ1_rear.y);
+        ctx.lineTo(pZ2_rear.x, pZ2_rear.y);
+        ctx.stroke();
+
+        // Front face longitudinal line (perfectly inside tapered front)
+        const pZ1_front = project3D(xFront + r_stem + 0.02, y, 0.1);
+        const pZ2_front = project3D(xFront + r_stem + 0.02, y, L - 0.1);
+        ctx.beginPath();
+        ctx.moveTo(pZ1_front.x, pZ1_front.y);
+        ctx.lineTo(pZ2_front.x, pZ2_front.y);
         ctx.stroke();
       }
     }

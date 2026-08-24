@@ -27,8 +27,10 @@ import { StructuralPanel } from './components/Panels/StructuralPanel';
 import { StabilityResultsPanel } from './components/Panels/StabilityResultsPanel';
 import { QuantitiesPanel } from './components/Panels/QuantitiesPanel';
 import { AIAssistantPanel } from './components/Panels/AIAssistantPanel';
+import { QGISPluginPanel } from './components/Panels/QGISPluginPanel';
 import { CalculationMemoryModal } from './components/Modals/CalculationMemoryModal';
 import { OptimizationModal } from './components/Modals/OptimizationModal';
+import { AboutDeveloperModal } from './components/Modals/AboutDeveloperModal';
 
 export default function App() {
   // 1. Initial State from Default Peruvian Standard Template (Lima Z4)
@@ -48,6 +50,7 @@ export default function App() {
   // Modals state
   const [showCalculationMemory, setShowCalculationMemory] = useState<boolean>(false);
   const [showOptimizer, setShowOptimizer] = useState<boolean>(false);
+  const [showAboutDeveloper, setShowAboutDeveloper] = useState<boolean>(false);
 
   // File input ref for opening .muroNTP files
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -167,7 +170,9 @@ export default function App() {
         onOpenCalculationReport={() => setShowCalculationMemory(true)}
         onExportDXF={handleExportDXF}
         onRunOptimization={() => setShowOptimizer(true)}
+        onOpenQGIS={() => setActiveTab('qgis')}
         onOpenAI={() => setActiveTab('ai')}
+        onOpenAboutDeveloper={() => setShowAboutDeveloper(true)}
         isModified={isModified}
       />
 
@@ -182,7 +187,9 @@ export default function App() {
         onOpenCalculationReport={() => setShowCalculationMemory(true)}
         onExportDXF={handleExportDXF}
         onRunOptimization={() => setShowOptimizer(true)}
+        onOpenQGIS={() => setActiveTab('qgis')}
         onOpenAI={() => setActiveTab('ai')}
+        onOpenAboutDeveloper={() => setShowAboutDeveloper(true)}
         view3D={view3D}
         onToggle3D={setView3D}
       />
@@ -353,6 +360,10 @@ export default function App() {
             <QuantitiesPanel analysis={analysis} />
           )}
 
+          {activeTab === 'qgis' && (
+            <QGISPluginPanel analysis={analysis} />
+          )}
+
           {activeTab === 'ai' && (
             <AIAssistantPanel analysis={analysis} />
           )}
@@ -369,9 +380,12 @@ export default function App() {
       </div>
 
       {/* 4. Windows Desktop Bottom Status Bar */}
-      <WindowsStatusBar analysis={analysis} />
+      <WindowsStatusBar
+        analysis={analysis}
+        onOpenAboutDeveloper={() => setShowAboutDeveloper(true)}
+      />
 
-      {/* 5. Modals (Calculation Memory & Optimization) */}
+      {/* 5. Modals (Calculation Memory, Optimization, About Developer) */}
       {showCalculationMemory && (
         <CalculationMemoryModal
           analysis={analysis}
@@ -384,6 +398,13 @@ export default function App() {
           analysis={analysis}
           onApply={handleApplyOptimizedGeometry}
           onClose={() => setShowOptimizer(false)}
+        />
+      )}
+
+      {showAboutDeveloper && (
+        <AboutDeveloperModal
+          isOpen={showAboutDeveloper}
+          onClose={() => setShowAboutDeveloper(false)}
         />
       )}
     </div>

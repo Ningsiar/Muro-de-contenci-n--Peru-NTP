@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { FullWallAnalysis } from '../../types';
-import { X, Printer, Download, FileText, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { X, Printer, Download, FileText, CheckCircle2, AlertTriangle, ShieldCheck, Award } from 'lucide-react';
+import { CompanyLogo } from '../CompanyLogo/CompanyLogo';
 
 interface CalculationMemoryModalProps {
   analysis: FullWallAnalysis;
@@ -24,14 +25,17 @@ export const CalculationMemoryModal: React.FC<CalculationMemoryModalProps> = ({
       <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-slate-200">
         {/* Header Modal Bar */}
         <div className="px-6 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-sky-400" />
+          <div className="flex items-center gap-3">
+            <CompanyLogo variant="icon" />
             <div>
-              <h2 className="text-sm font-bold text-slate-100">
-                Memoria de Cálculo Estructural y Geotécnico
+              <h2 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+                <span>Memoria de Cálculo Estructural y Geotécnico</span>
+                <span className="text-[10px] font-mono font-normal px-2 py-0.5 bg-sky-950 border border-sky-800 text-sky-300 rounded">
+                  NL Software
+                </span>
               </h2>
               <span className="text-[11px] text-slate-400">
-                Conforme al Reglamento Nacional de Edificaciones (RNE) - Normas NTP E.030, E.050, E.060
+                Conforme al RNE (NTP E.020, E.030, E.050, E.060) • Desarrollado por Msc. Ing. Ningsiar Lima Usnayo
               </span>
             </div>
           </div>
@@ -58,16 +62,27 @@ export const CalculationMemoryModal: React.FC<CalculationMemoryModalProps> = ({
           ref={printRef}
           className="flex-1 overflow-y-auto p-8 bg-slate-950 text-slate-200 font-sans space-y-6 print:bg-white print:text-black print:p-0 print:m-0 text-xs leading-relaxed"
         >
-          {/* Document Title Header */}
-          <div className="border-b-2 border-slate-700 print:border-black pb-4 text-center space-y-1">
-            <div className="text-[10px] tracking-widest uppercase font-bold text-sky-400 print:text-gray-700">
-              REPÚBLICA DEL PERÚ — EXPEDIENTE TÉCNICO DE INGENIERÍA ESTRUCTURAL
+          {/* Document Title Header with Company Developer Banner */}
+          <div className="border-b-2 border-slate-700 print:border-black pb-4 space-y-3">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/80 print:bg-white p-3 rounded-xl border border-slate-800 print:border-black">
+              <CompanyLogo variant="seal" />
+              <div className="text-right font-mono text-[10px] text-slate-400 print:text-gray-700 space-y-0.5">
+                <div><strong>MOTOR DE CÁLCULO:</strong> GEOMUROS NTP v2.5.0</div>
+                <div><strong>AUTOR:</strong> MSC. ING. NINGSIAR LIMA USNAYO</div>
+                <div><strong>NORMATIVA:</strong> RNE PERÚ 2026</div>
+              </div>
             </div>
-            <h1 className="text-lg font-black text-slate-100 print:text-black uppercase">
-              MEMORIA DESCRIPTIVA Y DE CÁLCULO DE MURO DE CONTENCIÓN
-            </h1>
-            <div className="text-xs font-semibold text-slate-300 print:text-gray-800">
-              {project.name.toUpperCase()}
+
+            <div className="text-center space-y-1 pt-2">
+              <div className="text-[10px] tracking-widest uppercase font-bold text-sky-400 print:text-gray-700">
+                REPÚBLICA DEL PERÚ — EXPEDIENTE TÉCNICO DE INGENIERÍA ESTRUCTURAL
+              </div>
+              <h1 className="text-lg font-black text-slate-100 print:text-black uppercase">
+                MEMORIA DESCRIPTIVA Y DE CÁLCULO DE MURO DE CONTENCIÓN
+              </h1>
+              <div className="text-xs font-semibold text-slate-300 print:text-gray-800">
+                {project.name.toUpperCase()}
+              </div>
             </div>
           </div>
 
@@ -300,17 +315,23 @@ export const CalculationMemoryModal: React.FC<CalculationMemoryModalProps> = ({
               <p>• Juntas de dilatación con tecnopor e=1" y sellador elastomérico cada 20 metros lineales.</p>
             </div>
 
-            {/* Engineer Signature Seal Box */}
-            <div className="flex flex-col items-center justify-end p-4 border border-dashed border-slate-700 print:border-black rounded-lg min-h-28 text-center font-sans">
-              <div className="w-48 border-b border-slate-500 print:border-black mb-1" />
+            {/* Engineer & Software Author Signature Seal Box */}
+            <div className="flex flex-col items-center justify-between p-4 border border-dashed border-slate-700 print:border-black rounded-lg min-h-32 text-center font-sans bg-slate-900/30 print:bg-transparent">
+              <div className="flex items-center gap-2 mb-2">
+                <CompanyLogo variant="icon" />
+                <span className="text-[10px] font-bold text-sky-400 print:text-black uppercase">
+                  CORPORATIVO CONSTRUCTIVO LIMA BERLÍN S.R.L.
+                </span>
+              </div>
+              <div className="w-56 border-b border-slate-500 print:border-black mb-1" />
               <div className="font-bold text-slate-200 print:text-black text-xs">
-                {project.engineer || 'ING. CIVIL PROYECTISTA'}
+                {project.engineer || 'Msc. Ing. Ningsiar Lima Usnayo'}
               </div>
               <div className="text-[10px] text-slate-400 print:text-gray-600">
-                {project.cipNumber || 'REGISTRO CIP N° 284910'}
+                {project.cipNumber || 'REGISTRO CIP N° 284910 • RNE PERÚ'}
               </div>
               <div className="text-[9px] text-slate-500 print:text-gray-500 mt-0.5">
-                Colegio de Ingenieros del Perú
+                Gerencia & Especialista Geotécnico - Estructural
               </div>
             </div>
           </div>
